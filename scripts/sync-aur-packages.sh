@@ -52,6 +52,7 @@ DEFAULT_PACKAGES=(
   uu-remote-linux-bin
   uuway-bin
   coze
+  atomcode-bin
 )
 
 AUR_SSH_KEY="${AUR_SSH_KEY:-${HOME}/.ssh/aur_actions}"

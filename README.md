@@ -12,6 +12,7 @@ User-facing notes for the AUR packages maintained in this repository.
 | [android-dex-bin](packages/android-dex-bin/README.md) | | Android DEX Linux bundle | | ✓ |
 | [apifox](packages/apifox/README.md) | | Apifox API documentation, debugging, mocking, and automated testing tool | ✓ | |
 | [arch-cleaner-bin](packages/arch-cleaner-bin/README.md) | | Interactive TUI cleanup tool for Arch Linux (pacman cache, journal, user/AI-agent caches, large and duplicate files) | | |
+| [atomcode-bin](packages/atomcode-bin/README.md) | | AtomCode open-source terminal AI coding agent (official prebuilt build) | ✓ | |
 | [ccgui-bin](packages/ccgui-bin/README.md) | | Prebuilt Linux desktop release of ccgui | ✓ | |
 | [codeg-bin](packages/codeg-bin/README.md) | | Codeg multi-agent coding workspace | ✓ | |
 | [codeg-server-bin](packages/codeg-server-bin/README.md) | | Standalone server of Codeg | ✓ | |

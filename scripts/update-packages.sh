@@ -53,6 +53,7 @@ DEFAULT_PACKAGES=(
   uuway-bin
   coze
   mirasim
+  atomcode-bin
 )
 
 if [[ "$#" -gt 0 ]]; then
