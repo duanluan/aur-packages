@@ -61,6 +61,7 @@ on:
           - coze
           - mirasim
           - atomcode-bin
+          - openkodo-bin
   push:
     paths:
       - ".github/workflows/aur-auto-update.yml"
@@ -113,6 +114,7 @@ on:
       - "packages/coze/**"
       - "packages/mirasim/**"
       - "packages/atomcode-bin/**"
+      - "packages/openkodo-bin/**"
   schedule:
     - cron: "43 0 * * *"
     - cron: "13 0 * * 1"
@@ -202,6 +204,7 @@ jobs:
             coze
             mirasim
             atomcode-bin
+            openkodo-bin
           )
           weekly_packages=(
             keyviz-zh

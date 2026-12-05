@@ -54,6 +54,7 @@ DEFAULT_PACKAGES=(
   coze
   mirasim
   atomcode-bin
+  openkodo-bin
 )
 
 if [[ "$#" -gt 0 ]]; then

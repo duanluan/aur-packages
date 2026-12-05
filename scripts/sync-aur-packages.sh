@@ -53,6 +53,7 @@ DEFAULT_PACKAGES=(
   uuway-bin
   coze
   atomcode-bin
+  openkodo-bin
 )
 
 AUR_SSH_KEY="${AUR_SSH_KEY:-${HOME}/.ssh/aur_actions}"

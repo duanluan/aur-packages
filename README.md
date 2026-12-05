@@ -36,6 +36,7 @@ User-facing notes for the AUR packages maintained in this repository.
 | [minimax-design](packages/minimax-design/README.md) | ~~minimax-hub~~, ~~minimax-hub-bin~~ | MiniMax Design desktop app (formerly MiniMax Hub) | ✓ | |
 | [mirasim](packages/mirasim/README.md) | | Mirasim desktop app for running agent CLIs in shared team spaces | ✓ | |
 | [navicat17-premium-cs](packages/navicat17-premium-cs/README.md) | | Chinese Simplified Navicat Premium 17 AppImage package | | ✓ |
+| [openkodo-bin](packages/openkodo-bin/README.md) | | OpenKodo agent IDE for the OpenKodo subscription (official prebuilt build) | ✓ | |
 | [opensquilla](packages/opensquilla/README.md) | | OpenSquilla desktop app | | ✓ |
 | [pdmaas-pro-bin](packages/pdmaas-pro-bin/README.md) | | Enterprise data modeling platform (prebuilt binary) | | |
 | [photon-studio](packages/photon-studio/README.md) | | Photon Studio desktop photo and image editor | ✓ | |
