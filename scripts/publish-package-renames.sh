@@ -14,6 +14,7 @@ fi
 # 保留旧条目会在同步时按“远端不存在则新建”重新创建已删除的包
 package_renames=(
   'minimax-hub:minimax-design'
+  'codex-plus-plus:codex-plus-plus-bin'
 )
 
 canonical_packages=()
