@@ -5,7 +5,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
-DOWNLOAD_PAGE_URL="${DOWNLOAD_PAGE_URL:-https://reeden.app/cn/download}"
+# 上游撤掉了带版本号的下载地址（形如 Reeden/<版本>/Reeden-<版本>-linux-x86_64.deb），
+# 现在只提供一个不带版本号的 latest 文件
+ASSET_URL="${ASSET_URL:-https://download.reeden.app/Reeden/latest/Reeden-linux-x86_64.deb}"
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -17,7 +19,7 @@ require_command() {
 require_command awk
 require_command curl
 require_command makepkg
-require_command perl
+require_command bsdtar
 require_command sha256sum
 
 current_pkgver=""
@@ -29,34 +31,39 @@ if [[ -f "${PKGBUILD_PATH}" ]]; then
   current_sha256="$(awk -F"'" '/^[[:space:]]*sha256sums=/ {print $2; exit}' "${PKGBUILD_PATH}")"
 fi
 
-page_html="$(curl -fsSL -A 'Mozilla/5.0' "${DOWNLOAD_PAGE_URL}")"
-
-# 下载页现在只放 latest 链接（文件名不含版本号），版本号从页面 JSON-LD 的
-# softwareVersion 字段读取，再按旧格式构造带版本的下载地址
-pkgver="$(
-  printf '%s\n' "${page_html}" |
-    perl -0ne 'print "$1\n" if m{"softwareVersion"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+(?:\+[0-9]+)?)"}'
-)"
-pkgver="${pkgver%%$'\n'*}"
-
-if [[ -z "${pkgver}" ]]; then
-  printf 'failed to resolve Reeden version from %s\n' "${DOWNLOAD_PAGE_URL}" >&2
-  exit 1
-fi
-
-asset_name="Reeden-${pkgver}-linux-x86_64.deb"
-asset_url="https://download.reeden.app/Reeden/${pkgver}/${asset_name}"
-
-if ! curl -fsSIL -A 'Mozilla/5.0' "${asset_url}" >/dev/null; then
-  printf 'versioned deb URL not available: %s\n' "${asset_url}" >&2
+if ! curl -fsSIL -A 'Mozilla/5.0' "${ASSET_URL}" >/dev/null; then
+  printf 'latest deb URL not available: %s\n' "${ASSET_URL}" >&2
   exit 1
 fi
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-curl -fL --retry 5 --retry-all-errors "${asset_url}" -o "${tmpdir}/${asset_name}" >/dev/null
-asset_sha256="$(sha256sum "${tmpdir}/${asset_name}" | awk '{print $1}')"
+asset_file="Reeden-linux-x86_64.deb"
+curl -fL --retry 5 --retry-all-errors "${ASSET_URL}" -o "${tmpdir}/${asset_file}" >/dev/null
+asset_sha256="$(sha256sum "${tmpdir}/${asset_file}" | awk '{print $1}')"
+
+# 下载地址不带版本号，版本号读 deb 包里 control 文件的 Version 字段
+control_archive="$(bsdtar -tf "${tmpdir}/${asset_file}" | sed -nE 's|^(control\.tar\.[a-z0-9]+)$|\1|p' | head -n1)"
+if [[ -z "${control_archive}" ]]; then
+  printf 'control archive not found in %s\n' "${ASSET_URL}" >&2
+  exit 1
+fi
+pkgver="$(bsdtar -xOf "${tmpdir}/${asset_file}" "${control_archive}" |
+  bsdtar -xOf - ./control |
+  sed -nE 's/^Version:[[:space:]]*//p' |
+  head -n1 |
+  tr -d '\r')"
+if [[ ! "${pkgver}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\+[0-9]+)?$ ]]; then
+  printf 'failed to parse Reeden version from deb control: %s\n' "${pkgver}" >&2
+  exit 1
+fi
+
+if [[ -n "${current_pkgver}" && "${current_pkgver}" != "${pkgver}" ]] &&
+  [[ "$(vercmp "${pkgver}" "${current_pkgver}")" == -1 ]]; then
+  printf 'upstream deb version %s is older than the packaged %s\n' "${pkgver}" "${current_pkgver}" >&2
+  exit 1
+fi
 
 if [[ "${current_pkgver}" == "${pkgver}" && "${current_pkgrel}" =~ ^[0-9]+$ ]]; then
   if [[ "${current_sha256}" == "${asset_sha256}" ]]; then
@@ -83,7 +90,7 @@ license=('NOASSERTION')
 depends=('gtk3' 'libayatana-appindicator' 'sqlite' 'xdg-user-dirs')
 provides=("reeden-bin=\${pkgver}")
 options=('!strip')
-source=("\${_appname}-\${pkgver}-linux-x86_64.deb::https://download.reeden.app/\${_appname}/\${pkgver}/\${_appname}-\${pkgver}-linux-x86_64.deb")
+source=("\${_appname}-\${pkgver}-linux-x86_64.deb::https://download.reeden.app/\${_appname}/latest/Reeden-linux-x86_64.deb")
 sha256sums=('${asset_sha256}')
 
 package() {

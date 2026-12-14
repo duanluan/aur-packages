@@ -48,7 +48,10 @@ if [[ -z "${pkgver}" || -z "${deb_url}" || -z "${manifest_sha256}" ]]; then
   exit 1
 fi
 
-if [[ "${deb_url}" != "${DEB_URL_PREFIX}/XiaomiMiMo-${pkgver}-x64.deb" ]]; then
+# 安装包文件名在版本号后面还带一个构建号，形如 XiaomiMiMo-26.1201.11135-x64.10001.deb
+deb_file="$(basename "${deb_url}")"
+if [[ ! "${deb_file}" =~ ^XiaomiMiMo-${pkgver}-x64(-[0-9]+|\.[0-9]+)?\.deb$ ||
+      "${deb_url}" != "${DEB_URL_PREFIX}/${deb_file}" ]]; then
   printf 'unexpected deb url for %s: %s\n' "${pkgver}" "${deb_url}" >&2
   exit 1
 fi
@@ -65,7 +68,6 @@ fi
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
 
-deb_file="XiaomiMiMo-${pkgver}-x64.deb"
 curl_retry --output "${tmpdir}/${deb_file}" "${deb_url}" >/dev/null
 deb_sha256="$(sha256sum "${tmpdir}/${deb_file}" | awk '{print $1}')"
 
@@ -80,11 +82,16 @@ else
   pkgrel=$((current_pkgrel + 1))
 fi
 
+# PKGBUILD 里的本地文件名用 ${pkgver} 占位，这里把文件名里的版本号换回占位符
+placeholder='${pkgver}'
+source_entry="${deb_file/"${pkgver}"/"${placeholder}"}"
+
 sed -i \
   -e "s/^pkgver=.*/pkgver=${pkgver}/" \
   -e "s/^pkgrel=.*/pkgrel=${pkgrel}/" \
-  -e "s|^source_x86_64=.*|source_x86_64=(\"XiaomiMiMo-\${pkgver}-x64.deb::${deb_url}\")|" \
-  -e "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('${deb_sha256}')|" \
+  -e "s|^_debfile=.*|_debfile=\"${source_entry}\"|" \
+  -e "s|^source_x86_64=.*|source_x86_64=(\"${source_entry}::${deb_url}\")|" \
+  -e "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('${deb_sha256}')/" \
   "${PKGBUILD_PATH}"
 
 (

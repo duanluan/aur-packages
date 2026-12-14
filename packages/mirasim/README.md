@@ -1,9 +1,10 @@
 # mirasim
 
-`mirasim` repackages the official Mirasim Linux `.deb` for Arch Linux.
-Mirasim is a proprietary desktop app that runs several agent CLIs on the
+`mirasim` repackages the official Linux `.deb` of Mira (formerly Mirasim)
+for Arch Linux.
+Mira is a proprietary desktop app that runs several agent CLIs on the
 user's own subscriptions and puts them in shared team spaces; no source
-code is published.
+code is published. The package keeps its original AUR name.
 
 ## Install
 
@@ -29,10 +30,11 @@ makepkg -si
 ## Notes
 
 - Source is the versioned official deb:
-  `https://cdn-assets.mirasim.ai/mirasim/releases/v<version>/Mirasim-<version>-linux-amd64.deb`
+  `https://cdn-assets.mirasim.ai/mirasim/releases/v<version>/Mira-<version>-linux-amd64.deb`
   (the download page lists the current version; the CDN has no `latest`
-  pointer).
-- The app is installed to `/opt/Mirasim` with a `/usr/bin/mirasim-desktop`
+  pointer). Upstream renamed the product from Mirasim to Mira; release
+  files since v0.0.862 use the `Mira-` prefix.
+- The app is installed to `/opt/Mira` with a `/usr/bin/mirasim-desktop`
   launcher; the desktop entry, hicolor icons and changelog come straight
   from the deb.
 - `chrome-sandbox` keeps the setuid bit, and the launcher falls back to

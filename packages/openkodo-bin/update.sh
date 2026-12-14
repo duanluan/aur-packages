@@ -59,10 +59,13 @@ curl "${curl_flags[@]}" "${RAW_BASE}/${release_tag}/LICENSE" -o "${tmpdir}/LICEN
 license_sha256="$(sha256sum "${tmpdir}/LICENSE" | awk '{print $1}')"
 
 # 图标：官方 electron-builder 从 resources/build/icon.icns 生成 hicolor 图标，
-# 仓库里同一源图也有一份 PNG；缩到 512（hicolor 没有 1024x1024 目录）
+# 仓库里同一源图也有一份 PNG；缩到 512（hicolor 没有 1024x1024 目录）。
+# 默认设置下 ImageMagick 会把生成时间写进 png，同一张图每次运行校验和都不一样，
+# 版本没变也会被当成有变化而把 pkgrel 加 1，所以把记录时间的块去掉
 curl "${curl_flags[@]}" "${RAW_BASE}/${release_tag}/resources/build/icon.png" \
   -o "${tmpdir}/icon.png"
-magick "${tmpdir}/icon.png" -resize 512x512 "${SCRIPT_DIR}/openkodo.png"
+magick "${tmpdir}/icon.png" -resize 512x512 \
+  -define png:exclude-chunk=date,time "${SCRIPT_DIR}/openkodo.png"
 icon_sha256="$(sha256sum "${SCRIPT_DIR}/openkodo.png" | awk '{print $1}')"
 
 desktop_sha256="$(sha256sum "${SCRIPT_DIR}/openkodo.desktop" | awk '{print $1}')"

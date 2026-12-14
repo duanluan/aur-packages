@@ -1,81 +1,64 @@
 # Maintainer: duanluan <duanluan@outlook.com>
 pkgname=android-dex-bin
 _pkgname=android-dex
-pkgver=0.9
-pkgrel=2
+pkgver=1.6
+pkgrel=1
 pkgdesc='Transform Android devices into a desktop experience (prebuilt Linux bundle)'
 arch=('x86_64')
 url='https://github.com/Shrey113/Android-Dex'
-license=('unknown')
+license=('NOASSERTION')
 depends=(
   'bash'
-  'ffmpeg'
   'gtk3'
-  'libayatana-appindicator'
-  'libdecor'
-  'libepoxy'
-  'libjxl'
-  'librist'
-  'libnsl'
-  'numactl'
-  'libusb'
-  'libxrandr'
-  'libxss'
+  'alsa-lib'
+  'libglvnd'
   'mesa'
-  'mpg123'
-  'rav1e'
-  'sdl2'
-  'svt-av1'
-  'zenity'
 )
 optdepends=(
   'android-udev: Android USB device permissions'
-  'kdialog: KDE file picker dialogs'
+  'librsvg: SVG images through the bundled gdk-pixbuf loader'
+  'xdg-utils: open links from the app in the default browser'
 )
 provides=('android-dex')
 conflicts=('android-dex')
 options=('!strip' '!lto')
-source=("${_pkgname}-${pkgver}.tar.gz::https://github.com/Shrey113/Android-Dex/releases/download/Android-Dex-v.0.9/android_dex_linux.tar.gz")
-sha256sums=('f189ab71e906b6f6c8e96f1de5a6862a2db65e3f890afcbdb00330608a8602dd')
+source=("${_pkgname}-${pkgver}.zip::https://github.com/Shrey113/Android-Dex/releases/download/Android-Dex-v.1.6/Android_Dex_Linux_x64.zip")
+noextract=("${_pkgname}-${pkgver}.zip")
+sha256sums=('cb07fed3b21ab8ae5f7f5813b31200e4d5a53579c44fde5b06da290259fff6cc')
 
 package() {
-  local app_dir="${srcdir}/android_dex"
   local install_root="${pkgdir}/opt/${_pkgname}"
+  local appimage="Android_Dex_Linux_x64.AppImage"
+
+  # 解开 zip 后运行 AppImage 自带的解包功能（不需要 FUSE），得到 squashfs-root 目录
+  cd "${srcdir}"
+  bsdtar -xf "${_pkgname}-${pkgver}.zip"
+  chmod +x "${srcdir}/${appimage}"
+  "${srcdir}/${appimage}" --appimage-extract >/dev/null
 
   install -dm755 "${install_root}"
-  cp -a "${app_dir}/." "${install_root}/"
+  cp -a squashfs-root/. "${install_root}/"
 
-  install -dm755 "${install_root}/lib"
-  ln -s /usr/lib/libjxl.so "${install_root}/lib/libjxl.so.0.7"
-  ln -s /usr/lib/libjxl_threads.so "${install_root}/lib/libjxl_threads.so.0.7"
-  ln -s /usr/lib/librav1e.so "${install_root}/lib/librav1e.so.0"
-  ln -s /usr/lib/libSvtAv1Enc.so "${install_root}/lib/libSvtAv1Enc.so.1"
-  ln -s /usr/lib/librist.so "${install_root}/lib/librist.so.4"
-  ln -s /usr/lib/libnuma.so "${install_root}/lib/libnuma.so.1"
-  sed -i 's/^chmod +x "\$APP_BINARY"$/true/' "${install_root}/run_android_dex.sh"
+  # AppImage 自带的解包功能会把目录都建成 700、可执行文件给成 777，装到 /opt 下后普通用户进不去。
+  # 这里改回 755 / 644；哪些文件可执行以解包结果里有没有执行位为准
+  find "${install_root}" -type d -exec chmod 755 {} +
+  find "${install_root}" -type f -perm /111 -exec chmod 755 {} +
+  find "${install_root}" -type f ! -perm /111 -exec chmod 644 {} +
 
-  chmod 755 "${install_root}/android_dex_win" "${install_root}/run_android_dex.sh"
-  if [[ -d "${install_root}/Build_copy/adb-linux" ]]; then
-    chmod 755 "${install_root}/Build_copy/adb-linux/adb" "${install_root}/Build_copy/adb-linux/scrcpy"
-  fi
+  install -Dm644 "squashfs-root/usr/share/applications/Android_Dex.desktop" \
+    "${pkgdir}/usr/share/applications/${_pkgname}.desktop"
+  install -Dm644 "squashfs-root/usr/share/icons/hicolor/256x256/apps/Android_Dex.png" \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/${_pkgname}.png"
+  sed -i \
+    -e 's|^Exec=.*|Exec=android-dex|' \
+    -e 's|^Icon=.*|Icon=android-dex|' \
+    "${pkgdir}/usr/share/applications/${_pkgname}.desktop"
 
+  # 上游的 run_android_dex.sh 在启动前会关掉 JACK 探测，避免音频初始化卡住几秒；AppRun 里没有这一项
   install -Dm755 /dev/stdin "${pkgdir}/usr/bin/${_pkgname}" <<'SCRIPT'
 #!/bin/sh
-cd /opt/android-dex || exit 1
-exec ./run_android_dex.sh "$@"
+CPAL_DISABLE_JACK="${CPAL_DISABLE_JACK:-1}"
+export CPAL_DISABLE_JACK
+exec /opt/android-dex/AppRun "$@"
 SCRIPT
-
-  install -Dm644 "${app_dir}/data/flutter_assets/assets/big_app_icon.png" "${pkgdir}/usr/share/pixmaps/${_pkgname}.png"
-
-  install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/${_pkgname}.desktop" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=Android DEX
-Comment=Transform Android devices into a desktop experience
-Exec=android-dex
-Icon=android-dex
-Terminal=false
-Categories=Utility;RemoteAccess;
-StartupNotify=true
-DESKTOP
 }

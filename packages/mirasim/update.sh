@@ -6,9 +6,10 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 RELEASES_URL="${RELEASES_URL:-https://cdn-assets.mirasim.ai/mirasim/releases}"
-DOWNLOAD_PAGE_URL="${DOWNLOAD_PAGE_URL:-https://mirasim.ai/download}"
-DEB_NAME_X86_64="Mirasim-linux-amd64.deb"
-DEB_NAME_AARCH64="Mirasim-linux-arm64.deb"
+DOWNLOAD_PAGE_URL="${DOWNLOAD_PAGE_URL:-https://mira.pro/download}"
+# 上游产品已从 Mirasim 更名为 Mira，v0.0.862 起安装包文件名也改成了 Mira-<版本>-…
+DEB_NAME_X86_64="Mira-linux-amd64.deb"
+DEB_NAME_AARCH64="Mira-linux-arm64.deb"
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -66,9 +67,9 @@ if [[ "${pinned_pkgver}" == "${pkgver}" ]]; then
 fi
 
 curl_retry --output "${tmpdir}/${DEB_NAME_X86_64}" \
-  "${RELEASES_URL}/v${pkgver}/Mirasim-${pkgver}-linux-amd64.deb" >/dev/null
+  "${RELEASES_URL}/v${pkgver}/Mira-${pkgver}-linux-amd64.deb" >/dev/null
 curl_retry --output "${tmpdir}/${DEB_NAME_AARCH64}" \
-  "${RELEASES_URL}/v${pkgver}/Mirasim-${pkgver}-linux-arm64.deb" >/dev/null
+  "${RELEASES_URL}/v${pkgver}/Mira-${pkgver}-linux-arm64.deb" >/dev/null
 x86_64_sha256="$(sha256sum "${tmpdir}/${DEB_NAME_X86_64}" | awk '{print $1}')"
 aarch64_sha256="$(sha256sum "${tmpdir}/${DEB_NAME_AARCH64}" | awk '{print $1}')"
 
