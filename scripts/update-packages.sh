@@ -18,6 +18,7 @@ DEFAULT_PACKAGES=(
   codeg-bin
   codeg-server-bin
   codepilot-bin
+  codex-plus-plus-bin
   gooeypi-bin
   zcode
   zcode-pro
@@ -51,10 +52,10 @@ DEFAULT_PACKAGES=(
   strata-terminal-bin
   uu-remote-linux-bin
   uuway-bin
-  coze
   mirasim
   atomcode-bin
   openkodo-bin
+  tokedex-bin
 )
 
 if [[ "$#" -gt 0 ]]; then

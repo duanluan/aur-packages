@@ -24,6 +24,7 @@ on:
           - codeg-bin
           - codeg-server-bin
           - codepilot-bin
+          - codex-plus-plus-bin
           - gooeypi-bin
           - zcode
           - zcode-pro
@@ -58,10 +59,10 @@ on:
           - hifox-cli
           - uu-remote-linux-bin
           - uuway-bin
-          - coze
           - mirasim
           - atomcode-bin
           - openkodo-bin
+          - tokedex-bin
   push:
     paths:
       - ".github/workflows/aur-auto-update.yml"
@@ -78,6 +79,7 @@ on:
       - "packages/codeg-bin/**"
       - "packages/codeg-server-bin/**"
       - "packages/codepilot-bin/**"
+      - "packages/codex-plus-plus-bin/**"
       - "packages/gooeypi-bin/**"
       - "packages/zcode/**"
       - "packages/zcode-pro/**"
@@ -109,12 +111,13 @@ on:
       - "packages/workbuddy-international/**"
       - "packages/agents-anywhere/**"
       - "packages/strata-terminal-bin/**"
+      - "packages/hifox-cli/**"
       - "packages/uu-remote-linux-bin/**"
       - "packages/uuway-bin/**"
-      - "packages/coze/**"
       - "packages/mirasim/**"
       - "packages/atomcode-bin/**"
       - "packages/openkodo-bin/**"
+      - "packages/tokedex-bin/**"
   schedule:
     - cron: "43 0 * * *"
     - cron: "13 0 * * 1"
@@ -130,7 +133,7 @@ jobs:
     steps:
       - name: Install dependencies
         run: |
-          pacman -Syu --noconfirm --needed base-devel curl git jq openssh ripgrep unzip zip
+          pacman -Syu --noconfirm --needed base-devel curl git jq openssh ripgrep unzip zip imagemagick
           useradd -m builder
 
       - name: Checkout
@@ -179,6 +182,7 @@ jobs:
             codeg-bin
             codeg-server-bin
             codepilot-bin
+            codex-plus-plus-bin
             gooeypi-bin
             zcode
             zcode-pro
@@ -199,12 +203,13 @@ jobs:
             workbuddy-international
             agents-anywhere
             strata-terminal-bin
+            hifox-cli
             uu-remote-linux-bin
             uuway-bin
-            coze
             mirasim
             atomcode-bin
             openkodo-bin
+            tokedex-bin
           )
           weekly_packages=(
             keyviz-zh

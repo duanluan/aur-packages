@@ -17,15 +17,15 @@ User-facing notes for the AUR packages maintained in this repository.
 | [codeg-bin](packages/codeg-bin/README.md) | | Codeg multi-agent coding workspace | ✓ | |
 | [codeg-server-bin](packages/codeg-server-bin/README.md) | | Standalone server of Codeg | ✓ | |
 | [codepilot-bin](packages/codepilot-bin/README.md) | | CodePilot desktop client | ✓ | |
-| [codex-plus-plus](packages/codex-plus-plus/README.md) | | Codex++ injection bridge for the ChatGPT desktop app | | |
-| [coze](packages/coze/README.md) | | Coze desktop app (unofficial Linux port from the macOS build) | ✓ | |
+| [codex-plus-plus-bin](packages/codex-plus-plus-bin/README.md) | ~~codex-plus-plus~~ | Codex++ unified desktop manager and local gateway for AI coding agents (prebuilt binary) | ✓ | |
+| [codex-plus-plus](packages/codex-plus-plus/README.md) | | Transitional package for codex-plus-plus-bin | | |
 | [doubao-cli](packages/doubao-cli/README.md) | | Doubao CLI terminal AI agent | ✓ | |
 | [echobird-bin](packages/echobird-bin/README.md) | | Prebuilt Linux desktop release of EchoBird | ✓ | |
 | [edithere-bin](packages/edithere-bin/README.md) | | Screenshot annotation and visual feedback tool | | ✓ |
 | [emeditor-wine](packages/emeditor-wine/README.md) | | EmEditor running through a dedicated Wine prefix | | ✓ |
-| [evox](packages/evox/README.md) | | EvoMap EvoX self-evolving swarm coding agent (beta channel) | ✓ | |
+| [evox](packages/evox/README.md) | | EvoMap EvoX self-evolving swarm AI agent (beta channel) | ✓ | |
 | [gooeypi-bin](packages/gooeypi-bin/README.md) | | GooeyPi desktop workspace | ✓ | |
-| [hifox-cli](packages/hifox-cli/README.md) | | HiFox CLI terminal client for the HiFox human and AI agent collaboration platform | | |
+| [hifox-cli](packages/hifox-cli/README.md) | | HiFox CLI terminal client for the HiFox human and AI agent collaboration platform | ✓ | |
 | [keyviz-zh](packages/keyviz-zh/README.md) | ~~keyviz-zh-bin~~ | Chinese-localized Keyviz package with Linux fixes | | ✓ |
 | [ldtk-git](packages/ldtk-git/README.md) | | Modern and efficient 2D level editor with a strong focus on user-friendliness (git master) | | ✓ |
 | [mastergo](packages/mastergo/README.md) | ~~mastergo-desktop-bin~~ | MasterGo desktop app | | ✓ |
@@ -34,7 +34,8 @@ User-facing notes for the AUR packages maintained in this repository.
 | [minimax-code](packages/minimax-code/README.md) | | MiniMax Code terminal AI coding agent (mcode CLI) | ✓ | |
 | [minimax-code-desktop](packages/minimax-code-desktop/README.md) | | MiniMax Code desktop app repackaged from the official macOS release | ✓ | |
 | [minimax-design](packages/minimax-design/README.md) | ~~minimax-hub~~, ~~minimax-hub-bin~~ | MiniMax Design desktop app (formerly MiniMax Hub) | ✓ | |
-| [mirasim](packages/mirasim/README.md) | | Mirasim desktop app for running agent CLIs in shared team spaces | ✓ | |
+| [minimax-hub](packages/minimax-hub/README.md) | | Transitional package for minimax-design | | |
+| [mirasim](packages/mirasim/README.md) | | Mira (formerly Mirasim) multiplayer AI agent workspace for Claude Code, Codex and more | ✓ | |
 | [navicat17-premium-cs](packages/navicat17-premium-cs/README.md) | | Chinese Simplified Navicat Premium 17 AppImage package | | ✓ |
 | [openkodo-bin](packages/openkodo-bin/README.md) | | OpenKodo agent IDE for the OpenKodo subscription (official prebuilt build) | ✓ | |
 | [opensquilla](packages/opensquilla/README.md) | | OpenSquilla desktop app | | ✓ |
@@ -45,13 +46,14 @@ User-facing notes for the AUR packages maintained in this repository.
 | [pilauncher-bin](packages/pilauncher-bin/README.md) | | Prebuilt Linux desktop release of PiLauncher | | ✓ |
 | [pokebonk](packages/pokebonk/README.md) | | Desktop client for PokéBonk, a 3D survival fan-game | ✓ | |
 | [qoder-cn](packages/qoder-cn/README.md) | | Qoder CN desktop app repackaged from the official Linux deb | ✓ | |
-| [reasonix-desktop-bin](packages/reasonix-desktop-bin/README.md) | | Reasonix Studio desktop app for the Reasonix terminal AI agent (final upstream release) | | |
+| [reasonix-desktop-bin](packages/reasonix-desktop-bin/README.md) | | Reasonix Studio desktop app for the Reasonix open-source AI coding agent (final upstream release) | | |
 | [rebased-bin](packages/rebased-bin/README.md) | | A standalone Git client based on the IntelliJ platform | ✓ | |
 | [rebased-zh-bin](packages/rebased-zh-bin/README.md) | | Chinese language pack for Rebased | ✓ | |
 | [reeden](packages/reeden/README.md) | ~~reeden-bin~~ | Reeden desktop app | | ✓ |
 | [so-novel-bin](packages/so-novel-bin/README.md) | | So Novel web content extraction and ebook export tool | | ✓ |
-| [strata-terminal-bin](packages/strata-terminal-bin/README.md) | | Strata Terminal CLI to run Qwen3.8-Flash-Next / DeepSeek V4.1-Flash locally (prebuilt) | ✓ | |
+| [strata-terminal-bin](packages/strata-terminal-bin/README.md) | | Strata Terminal CLI to run big AI models locally with an OpenAI/Anthropic-compatible API (prebuilt) | ✓ | |
 | [tessoa](packages/tessoa/README.md) | | GPU-accelerated file manager with split panes, layouts, tags and multiple views | ✓ | |
+| [tokedex-bin](packages/tokedex-bin/README.md) | | Self-hosted gateway for language model APIs: routing, token management and a dashboard (official prebuilt build from the Docker image) | ✓ | |
 | [uu-remote-linux-bin](packages/uu-remote-linux-bin/README.md) | | Unofficial Linux host and viewer for NetEase UU Remote (prebuilt binary) | ✓ | |
 | [uuway-bin](packages/uuway-bin/README.md) | | UU Remote Linux host bridging the official Windows host under Wine (prebuilt binary) | ✓ | |
 | [wechat-xwayland](packages/wechat-xwayland/README.md) | | Launch WeChat through XWayland with a KDE window-activation command | | |
@@ -66,9 +68,8 @@ updating an installed transitional package automatically replaces it with
 the current one.
 
 Daily entries are checked once a day and weekly entries every Monday;
-packages with neither mark are updated manually as needed. Three of them are
-excluded from auto updates on purpose: every `codex-plus-plus` release
-requires manual build and runtime verification before publishing,
-`pdmaas-pro-bin` has no stable public source URL because upstream requires
-a download code, and `reasonix-desktop-bin` tracks an upstream project that
-stopped being maintained on 2026-11-12, so 2.61.0 is its final version.
+packages with neither mark are updated manually as needed. Two of them are
+excluded from auto updates on purpose: `pdmaas-pro-bin` has no stable public
+source URL because upstream requires a download code, and
+`reasonix-desktop-bin` tracks an upstream project that stopped being maintained
+on 2026-11-12, so 2.61.0 is its final version.

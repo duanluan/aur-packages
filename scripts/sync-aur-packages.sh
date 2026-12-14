@@ -18,6 +18,7 @@ DEFAULT_PACKAGES=(
   codeg-bin
   codeg-server-bin
   codepilot-bin
+  codex-plus-plus-bin
   gooeypi-bin
   zcode
   zcode-pro
@@ -40,6 +41,7 @@ DEFAULT_PACKAGES=(
   apifox
   photon-studio
   so-novel-bin
+  opensquilla
   mimo-desktop
   evox
   tessoa
@@ -51,9 +53,10 @@ DEFAULT_PACKAGES=(
   strata-terminal-bin
   uu-remote-linux-bin
   uuway-bin
-  coze
+  mirasim
   atomcode-bin
   openkodo-bin
+  tokedex-bin
 )
 
 AUR_SSH_KEY="${AUR_SSH_KEY:-${HOME}/.ssh/aur_actions}"
