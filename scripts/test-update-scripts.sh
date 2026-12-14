@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 离线回归测试：验证各包 update.sh 的 pkgrel（打包修订号）判定与校验值替换逻辑。
 # 从 update.sh 里原样抽出代码块，对着临时夹具跑各分支：全程不联网、不改仓库文件。
-# 改动 packages/{zcode,zcode-pro,mastergo,opensquilla,qoder-cn}/update.sh 后跑：bash scripts/test-update-scripts.sh
+# 改动 packages/{zcode,zcode-pro,mastergo,opensquilla,qoder-cn,strata-terminal-bin}/update.sh 后跑：bash scripts/test-update-scripts.sh
 # 抽取靠锚点（is_sha256(、current_pkgver=、sed -i、PKGBUILD_PATH}" 等），update.sh 挪动这些锚点时测试会显式失败提醒同步维护。
 
 set -u
@@ -80,10 +80,11 @@ for s in \
   "${REPO_ROOT}/packages/zcode-pro/update.sh" \
   "${REPO_ROOT}/packages/mastergo/update.sh" \
   "${REPO_ROOT}/packages/opensquilla/update.sh" \
-  "${REPO_ROOT}/packages/qoder-cn/update.sh"; do
+  "${REPO_ROOT}/packages/qoder-cn/update.sh" \
+  "${REPO_ROOT}/packages/strata-terminal-bin/update.sh"; do
   bash -n "${s}" || { printf 'SYNTAX FAIL: %s\n' "${s}" >&2; exit 1; }
 done
-printf '语法检查: 通过（5 个脚本）\n'
+printf '语法检查: 通过（6 个脚本）\n'
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
@@ -159,6 +160,18 @@ sed 's/^pkgrel=5/pkgrel=abc/' "${tmp}/single" > "${tmp}/nonum-single"
 sed 's/^pkgrel=5/pkgrel=abc/' "${tmp}/single-line" > "${tmp}/nonum-single-line"
 sed 's/^pkgrel=7/pkgrel=abc/' "${tmp}/zcode" > "${tmp}/nonum-zcode"
 sed 's/^pkgrel=5/pkgrel=abc/' "${tmp}/qoder" > "${tmp}/nonum-qoder"
+
+# strata-terminal-bin 的 PKGBUILD 由 update.sh 整份重写：发布版本（_relver）和终端版本（pkgver）是两条版本线，
+# sha256sums=(...) 分两行写，第一项是 LICENSE 的校验和，第二项才是终端压缩包的
+cat > "${tmp}/strata" <<EOF
+pkgname=strata-terminal-bin
+_relver=0.2.31
+pkgver=0.1.80
+pkgrel=5
+sha256sums=('${A64}'
+            '${B64}')
+EOF
+sed 's/^pkgrel=5/pkgrel=abc/' "${tmp}/strata" > "${tmp}/nonum-strata"
 
 # ---------- opensquilla：is_sha256 函数与上游元数据格式校验块 ----------
 isfn="$(extract_to_exact_line "${REPO_ROOT}/packages/opensquilla/update.sh" 'is_sha256()' '}')"
@@ -237,6 +250,22 @@ expect "$(run_q 1.0.0 "$A64" "$C64" "${tmp}/qoder")" 6 'qoder-cn 同版本 aarch
 expect "$(run_q 1.1.0 "$C64" "$D64" "${tmp}/qoder")" 1 'qoder-cn 新版本，归 1'
 expect "$(run_q 1.0.0 "$A64" "$B64" "${tmp}/broken")" 1 'qoder-cn 提取失败不虚增，归 1'
 expect "$(run_q 1.0.0 "$A64" "$B64" "${tmp}/nonum-qoder")" 1 'qoder-cn pkgrel 非数字，归 1'
+
+# ---------- strata-terminal-bin：判定块 ----------
+# 这个脚本的 PKGBUILD 是整份重写的，没有 sed -i，所以只抽到 license_sha256= 那一行之前，判定部分单独抽出来拼上。
+# 从两行写的 sha256sums 里读错位置时，上游版本没变也会把修订号加 1，同版本保持这一条就是防这个的
+sblock="$(extract_before "${REPO_ROOT}/packages/strata-terminal-bin/update.sh" 'current_pkgver=' 'license_sha256=')
+$(extract_to_exact_line "${REPO_ROOT}/packages/strata-terminal-bin/update.sh" 'if [[ "${current_pkgver}" == "${new_pkgver}"' 'fi')"
+check_block "${sblock}" 'strata-terminal-bin 判定块' 'current_relver=' 'current_sha256=' 'pkgrel=1'
+run_s() { # 新终端版本 新发布版本 新校验值 样例文件
+  PKGBUILD_PATH="$4" new_pkgver="$1" new_relver="$2" new_sha256="$3" \
+    bash -c "${sblock}; printf '%s\n' \"\${pkgrel}\""
+}
+expect "$(run_s 0.1.80 0.2.31 "$B64" "${tmp}/strata")" 5 'strata-terminal-bin 同版本同校验（校验和分两行写），保持'
+expect "$(run_s 0.1.80 0.2.31 "$C64" "${tmp}/strata")" 6 'strata-terminal-bin 同版本校验变化，加 1'
+expect "$(run_s 0.1.80 0.2.32 "$B64" "${tmp}/strata")" 6 'strata-terminal-bin 终端版本没变但发布版本变，加 1'
+expect "$(run_s 0.1.81 0.2.32 "$C64" "${tmp}/strata")" 1 'strata-terminal-bin 新版本，归 1'
+expect "$(run_s 0.1.80 0.2.31 "$B64" "${tmp}/nonum-strata")" 1 'strata-terminal-bin pkgrel 非数字，归 1'
 
 # ---------- sed 替换流程（五个包） ----------
 zchain="$(extract_through "${REPO_ROOT}/packages/zcode/update.sh" 'sed -i' 'PKGBUILD_PATH}"')"
