@@ -7,6 +7,9 @@ PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 DOWNLOAD_URL="${DOWNLOAD_URL:-https://download.tessoa.com/tessoa/latest/tessoa.tar.gz}"
 ETAG_PREFIX='# upstream etag:'
+# 下载域名挂在 Cloudflare 后面：请求来自海外机房 IP 且 User-Agent 不是浏览器时，
+# 会被要求过人机验证（403），CI 的 runner 就是这样失败的，所以带上浏览器的 User-Agent
+BROWSER_USER_AGENT='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -35,6 +38,7 @@ curl_retry() {
     --connect-timeout 20 \
     --speed-limit 1024 \
     --speed-time 60 \
+    --user-agent "${BROWSER_USER_AGENT}" \
     "$@"
 }
 
