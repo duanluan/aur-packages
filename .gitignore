@@ -9,6 +9,7 @@ packages/*/*.zip
 packages/*/*.dmg
 packages/*/*.whl
 packages/*/*.AppImage
+packages/*/LICENSE-[0-9]*
 .idea/
 .playwright-cli/
 .reasonix/
