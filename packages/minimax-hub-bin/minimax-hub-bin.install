@@ -1,9 +1,0 @@
-post_install() {
-  printf '%s\n' \
-    'minimax-hub-bin has been renamed to minimax-hub.' \
-    'Future updates are provided by minimax-hub.'
-}
-
-post_upgrade() {
-  post_install
-}
