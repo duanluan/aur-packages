@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
-REPO="xintaofei/codeg"
+REPO="spacering-net/codeg"
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -116,7 +116,7 @@ pkgver=${pkgver}
 pkgrel=${pkgrel}
 pkgdesc='Collaborative multi-agent AI coding workspace (prebuilt binary)'
 arch=('x86_64' 'aarch64')
-url='https://github.com/xintaofei/codeg'
+url='https://github.com/spacering-net/codeg'
 license=('Apache-2.0')
 depends=(
   'dbus'
@@ -132,9 +132,9 @@ depends=(
 provides=('codeg')
 conflicts=('codeg')
 options=('!strip')
-source=("LICENSE-\${pkgver}::https://raw.githubusercontent.com/xintaofei/codeg/v\${pkgver}/LICENSE")
-source_x86_64=("\${_pkgname}_\${pkgver}_amd64.deb::https://github.com/xintaofei/codeg/releases/download/v\${pkgver}/\${_pkgname}_\${pkgver}_amd64.deb")
-source_aarch64=("\${_pkgname}_\${pkgver}_arm64.deb::https://github.com/xintaofei/codeg/releases/download/v\${pkgver}/\${_pkgname}_\${pkgver}_arm64.deb")
+source=("LICENSE-\${pkgver}::https://raw.githubusercontent.com/spacering-net/codeg/v\${pkgver}/LICENSE")
+source_x86_64=("\${_pkgname}_\${pkgver}_amd64.deb::https://github.com/spacering-net/codeg/releases/download/v\${pkgver}/\${_pkgname}_\${pkgver}_amd64.deb")
+source_aarch64=("\${_pkgname}_\${pkgver}_arm64.deb::https://github.com/spacering-net/codeg/releases/download/v\${pkgver}/\${_pkgname}_\${pkgver}_arm64.deb")
 noextract=("\${_pkgname}_\${pkgver}_amd64.deb" "\${_pkgname}_\${pkgver}_arm64.deb")
 sha256sums=('${license_sha256}')
 sha256sums_x86_64=('${x86_64_sha256}')

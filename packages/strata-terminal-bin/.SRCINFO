@@ -1,5 +1,5 @@
 pkgbase = strata-terminal-bin
-	pkgdesc = Strata Terminal: run Qwen3.8-Flash-Next and DeepSeek V4.1-Flash locally with an OpenAI/Anthropic-compatible API (prebuilt)
+	pkgdesc = Strata Terminal: run big AI models locally with an OpenAI/Anthropic-compatible API (prebuilt)
 	pkgver = 0.1.79
 	pkgrel = 1
 	url = https://github.com/Niko1221/Strata

@@ -1,7 +1,7 @@
 # codeg-bin
 
 `codeg-bin` repackages the official Linux `.deb` releases of
-[Codeg](https://github.com/xintaofei/codeg) for Arch Linux on x86_64 and
+[Codeg](https://github.com/spacering-net/codeg) for Arch Linux on x86_64 and
 aarch64.
 
 Codeg is a collaborative multi-agent AI coding workspace that aggregates
