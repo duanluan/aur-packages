@@ -356,7 +356,24 @@ jobs:
           if [[ -n "${status}" ]]; then
             runuser -u builder -- git add "${status_paths[@]}"
             runuser -u builder -- git commit -m "${commit_message}"
-            runuser -u builder -- git push
+            pushed=false
+            for attempt in 1 2 3; do
+              runuser -u builder -- git fetch origin main
+              if ! runuser -u builder -- git rebase origin/main; then
+                runuser -u builder -- git rebase --abort || true
+                printf 'failed to rebase onto origin/main\n' >&2
+                exit 1
+              fi
+              if runuser -u builder -- git push; then
+                pushed=true
+                break
+              fi
+              printf 'push attempt %s failed, retrying\n' "${attempt}" >&2
+            done
+            if [[ "${pushed}" != true ]]; then
+              printf 'failed to push package updates\n' >&2
+              exit 1
+            fi
           else
             printf '%s\n' "${no_changes_message}"
           fi
