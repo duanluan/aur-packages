@@ -51,6 +51,10 @@ if [[ -f "${PKGBUILD_PATH}" ]]; then
   current_pkgrel="$(awk -F= '/^pkgrel=/ {print $2; exit}' "${PKGBUILD_PATH}")"
   # sha256sums=(...) 在 PKGBUILD 里占两行：第一个是 LICENSE 的校验和，第二个才是终端压缩包的
   current_sha256="$(awk -F"'" '/^sha256sums=\(/ {on=1} on {for (i=2; i<=NF; i+=2) if ($i ~ /^[0-9a-f]{64}$/) {n++; if (n==2) {print $i; exit}}}' "${PKGBUILD_PATH}")"
+  if [[ -z "${current_sha256}" ]]; then
+    printf 'failed to read the terminal checksum from %s\n' "${PKGBUILD_PATH}" >&2
+    exit 1
+  fi
 fi
 
 license_sha256="$(sha256sum "${SCRIPT_DIR}/LICENSE" | awk '{print $1}')"

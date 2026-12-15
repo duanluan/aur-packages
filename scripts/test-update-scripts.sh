@@ -172,6 +172,7 @@ sha256sums=('${A64}'
             '${B64}')
 EOF
 sed 's/^pkgrel=5/pkgrel=abc/' "${tmp}/strata" > "${tmp}/nonum-strata"
+sed "s/'${B64}'/'SKIP'/" "${tmp}/strata" > "${tmp}/strata-unreadable"
 
 # ---------- opensquilla：is_sha256 函数与上游元数据格式校验块 ----------
 isfn="$(extract_to_exact_line "${REPO_ROOT}/packages/opensquilla/update.sh" 'is_sha256()' '}')"
@@ -266,6 +267,7 @@ expect "$(run_s 0.1.80 0.2.31 "$C64" "${tmp}/strata")" 6 'strata-terminal-bin �
 expect "$(run_s 0.1.80 0.2.32 "$B64" "${tmp}/strata")" 6 'strata-terminal-bin 终端版本没变但发布版本变，加 1'
 expect "$(run_s 0.1.81 0.2.32 "$C64" "${tmp}/strata")" 1 'strata-terminal-bin 新版本，归 1'
 expect "$(run_s 0.1.80 0.2.31 "$B64" "${tmp}/nonum-strata")" 1 'strata-terminal-bin pkgrel 非数字，归 1'
+block_fail "${sblock}" "PKGBUILD_PATH=${tmp}/strata-unreadable new_pkgver=0.1.80 new_relver=0.2.31 new_sha256=$B64" 'strata-terminal-bin 读不出校验和报错退出'
 
 # ---------- sed 替换流程（五个包） ----------
 zchain="$(extract_through "${REPO_ROOT}/packages/zcode/update.sh" 'sed -i' 'PKGBUILD_PATH}"')"
