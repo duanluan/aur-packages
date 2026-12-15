@@ -1,7 +1,7 @@
 # openkodo-bin
 
 `openkodo-bin` packages the official Linux build of
-[OpenKodo Code](https://openkodo.dev/) for Arch Linux.
+[OpenKodo Code](https://openkodo.ai/) for Arch Linux.
 
 OpenKodo Code is an agent IDE for the OpenKodo subscription (an MIT-licensed
 fork of Orca). It ships as an Electron app that bundles its own runtime plus
