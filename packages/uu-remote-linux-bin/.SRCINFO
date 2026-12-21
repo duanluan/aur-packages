@@ -1,7 +1,7 @@
 pkgbase = uu-remote-linux-bin
 	pkgdesc = Unofficial Linux host and viewer for NetEase UU Remote (prebuilt binary)
 	pkgver = 0.2.85
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/VallierDev/uu-remote-linux
 	install = uu-remote-linux-bin.install
 	arch = x86_64
