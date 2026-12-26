@@ -39,6 +39,8 @@ User-facing notes for the AUR packages maintained in this repository.
 | [navicat17-premium-cs](packages/navicat17-premium-cs/README.md) | | Chinese Simplified Navicat Premium 17 AppImage package | | ✓ |
 | [openkodo-bin](packages/openkodo-bin/README.md) | | OpenKodo agent IDE for the OpenKodo subscription (official prebuilt build) | ✓ | |
 | [opensquilla](packages/opensquilla/README.md) | | OpenSquilla desktop app | | ✓ |
+| [palminput](packages/palminput/README.md) | ~~palminput-bin~~ | PalmInput Chinese input method (手心输入法) repackaged from the official Ubuntu deb | | |
+| [palminput-bin](packages/palminput-bin/README.md) | | Transitional package for palminput | | |
 | [pdmaas-pro-bin](packages/pdmaas-pro-bin/README.md) | | Enterprise data modeling platform (prebuilt binary) | | |
 | [photon-studio](packages/photon-studio/README.md) | | Photon Studio desktop photo and image editor | ✓ | |
 | [pi-agent-desktop-bin](packages/pi-agent-desktop-bin/README.md) | | Pi Agent desktop app | ✓ | |

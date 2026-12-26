@@ -1,0 +1,11 @@
+pkgbase = palminput-bin
+	pkgdesc = Transitional package for palminput
+	pkgver = 5.0.0.8540
+	pkgrel = 2
+	url = https://xinshuru.com/
+	install = palminput-bin.install
+	arch = any
+	license = LicenseRef-Proprietary
+	depends = palminput>=5.0.0.8540
+
+pkgname = palminput-bin

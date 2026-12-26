@@ -15,6 +15,7 @@ fi
 package_renames=(
   'minimax-hub:minimax-design'
   'codex-plus-plus:codex-plus-plus-bin'
+  'palminput-bin:palminput'
 )
 
 canonical_packages=()
