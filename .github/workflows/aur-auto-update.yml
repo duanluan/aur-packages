@@ -324,10 +324,69 @@ jobs:
             } >> "${GITHUB_STEP_SUMMARY}"
           fi
 
+      - name: Build updated packages
+        id: build
+        env:
+          PACKAGE_SET: ${{ steps.update.outputs.updated_packages }}
+          PUBLISHABLE_SET: ${{ steps.update.outputs.successful_packages }}
+        shell: bash
+        run: |
+          read -r -a packages <<<"${PACKAGE_SET}"
+          read -r -a publishable <<<"${PUBLISHABLE_SET}"
+          passed_packages=()
+          failed_packages=()
+          publishable_packages=()
+
+          if [[ "${#packages[@]}" -gt 0 ]]; then
+            mapfile -t build_deps < <(
+              for package in "${packages[@]}"; do
+                runuser -u builder -- ./scripts/build-packages.sh --print-deps "${package}"
+              done | sort -u
+            )
+            if [[ "${#build_deps[@]}" -gt 0 ]]; then
+              if ! pacman -S --needed --noconfirm "${build_deps[@]}"; then
+                printf 'failed to install build dependencies\n' >&2
+              fi
+            fi
+          fi
+
+          for package in "${packages[@]}"; do
+            if runuser -u builder -- ./scripts/build-packages.sh "${package}"; then
+              passed_packages+=("${package}")
+              continue
+            fi
+
+            failed_packages+=("${package}")
+            # 构建不过的包这次不发布：把它改过的文件退回去，AUR 留在上一个能用的版本，下次运行再重试。
+            runuser -u builder -- git checkout HEAD -- "packages/${package}"
+          done
+
+          for package in "${publishable[@]}"; do
+            if [[ " ${failed_packages[*]} " == *" ${package} "* ]]; then
+              continue
+            fi
+            publishable_packages+=("${package}")
+          done
+
+          {
+            printf 'passed_packages=%s\n' "${passed_packages[*]}"
+            printf 'failed_packages=%s\n' "${failed_packages[*]}"
+            printf 'publishable_packages=%s\n' "${publishable_packages[*]}"
+          } >> "${GITHUB_OUTPUT}"
+
+          printf 'packages that failed to build: %s\n' "${failed_packages[*]:-none}"
+
+          if [[ "${#failed_packages[@]}" -gt 0 ]]; then
+            {
+              printf '### Package build failures\n\n'
+              printf '%s\n' "${failed_packages[@]}" | sed 's/^/- /'
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
       - name: Commit package files
         env:
           PACKAGE_LABEL: ${{ steps.package-set.outputs.label }}
-          PACKAGE_SET: ${{ steps.update.outputs.updated_packages }}
+          PACKAGE_SET: ${{ steps.build.outputs.passed_packages }}
         shell: bash
         run: |
           if [[ -z "${PACKAGE_SET}" ]]; then
@@ -380,7 +439,7 @@ jobs:
 
       - name: Publish to AUR
         env:
-          PACKAGE_SET: ${{ steps.update.outputs.successful_packages }}
+          PACKAGE_SET: ${{ steps.build.outputs.publishable_packages }}
         shell: bash
         run: |
           if [[ -z "${PACKAGE_SET}" ]]; then
@@ -408,3 +467,23 @@ jobs:
             } >> "${GITHUB_STEP_SUMMARY}"
             exit 1
           fi
+
+      - name: Report failures
+        env:
+          UPDATE_FAILED_SET: ${{ steps.update.outputs.failed_packages }}
+          BUILD_FAILED_SET: ${{ steps.build.outputs.failed_packages }}
+        shell: bash
+        run: |
+          # 更新或构建失败的包这次都不发布；其他包照常发布完之后，在这里把这次运行标成失败。
+          if [[ -z "${UPDATE_FAILED_SET}${BUILD_FAILED_SET}" ]]; then
+            printf 'no package failures\n'
+            exit 0
+          fi
+
+          if [[ -n "${UPDATE_FAILED_SET}" ]]; then
+            printf 'packages with update failures: %s\n' "${UPDATE_FAILED_SET}" >&2
+          fi
+          if [[ -n "${BUILD_FAILED_SET}" ]]; then
+            printf 'packages with build failures: %s\n' "${BUILD_FAILED_SET}" >&2
+          fi
+          exit 1
