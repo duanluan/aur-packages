@@ -10,7 +10,7 @@ pkgbase = mind-elixir
 	depends = webkit2gtk-4.1
 	provides = mind-elixir-bin=1.13.0
 	options = !strip
-	source = Mind.Elixir_1.13.0_amd64.deb::https://github.com/SSShooter/Mind-Elixir-Desktop-Release/releases/download/v1.13.0/Mind.Elixir_1.13.0_amd64.deb
+	source = Mind.Elixir_1.13.0_amd64.deb::https://github.com/SSShooter/Mind-Elixir-App-Release/releases/download/v1.13.0/Mind.Elixir_1.13.0_amd64.deb
 	sha256sums = b85d5aded1103c2a146979fcb36998654cc1df67a5b0dd0a497babb3cbec17b1
 
 pkgname = mind-elixir

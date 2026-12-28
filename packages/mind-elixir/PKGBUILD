@@ -11,7 +11,7 @@ license=('NOASSERTION')
 depends=('gtk3' 'hicolor-icon-theme' 'webkit2gtk-4.1')
 provides=("mind-elixir-bin=${pkgver}")
 options=('!strip')
-source=("Mind.Elixir_${pkgver}_amd64.deb::https://github.com/SSShooter/Mind-Elixir-Desktop-Release/releases/download/v${pkgver}/Mind.Elixir_${pkgver}_amd64.deb")
+source=("Mind.Elixir_${pkgver}_amd64.deb::https://github.com/SSShooter/Mind-Elixir-App-Release/releases/download/v${pkgver}/Mind.Elixir_${pkgver}_amd64.deb")
 sha256sums=('b85d5aded1103c2a146979fcb36998654cc1df67a5b0dd0a497babb3cbec17b1')
 
 package() {
