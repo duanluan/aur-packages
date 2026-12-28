@@ -56,6 +56,7 @@ DEFAULT_PACKAGES=(
   atomcode-bin
   openkodo-bin
   tokedex-bin
+  bongocat-bin
 )
 
 if [[ "$#" -gt 0 ]]; then

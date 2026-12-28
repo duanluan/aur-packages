@@ -57,6 +57,7 @@ DEFAULT_PACKAGES=(
   atomcode-bin
   openkodo-bin
   tokedex-bin
+  bongocat-bin
 )
 
 AUR_SSH_KEY="${AUR_SSH_KEY:-${HOME}/.ssh/aur_actions}"
