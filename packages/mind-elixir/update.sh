@@ -37,7 +37,7 @@ sha256_for_asset() {
   fi
 
   tmpdir="$(mktemp -d)"
-  trap 'rm -rf "${tmpdir}"' EXIT
+  trap '[ -n "${tmpdir:-}" ] && rm -rf "${tmpdir}"' EXIT
 
   for attempt in 1 2 3 4 5; do
     if curl -fL --retry 3 --retry-all-errors -C - "${asset_url}" -o "${tmpdir}/${asset_name}" >/dev/null 2>&1; then
@@ -70,7 +70,7 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
 fi
 
 release_json=""
-if release_json="$(curl -fsSL "${curl_headers[@]}" "${RELEASE_API_URL}")"; then
+if release_json="$(curl -fsSL "${curl_headers[@]}" "${RELEASE_API_URL}" 2>/dev/null)"; then
   tag_name="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
   pkgver="${tag_name#app-v}"
   pkgver="${pkgver#v}"
@@ -97,7 +97,10 @@ if [[ -z "${asset_name}" || "${asset_name}" == "null" || -z "${asset_url}" || "$
   exit 1
 fi
 
-pkgbuild_asset_url="${asset_url/\/download\/${tag_name}\//\/download\/app-v\$\{pkgver\}\/}"
+# PKGBUILD 里的地址用 ${pkgver} 做版本占位，标签前缀（v 还是 app-v）取上游
+# 实际标签的原样，上游改标签格式时跟着变，不能写死
+tag_prefix="${tag_name%"${pkgver}"}"
+pkgbuild_asset_url="${asset_url/\/download\/${tag_name}\//\/download\/${tag_prefix}\$\{pkgver\}\/}"
 pkgbuild_asset_url="${pkgbuild_asset_url/${asset_name}/Mind.Elixir_\$\{pkgver\}_amd64.deb}"
 asset_sha256="$(sha256_for_asset "${asset_url}" "${asset_name}" "${asset_digest}")"
 

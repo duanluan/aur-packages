@@ -3,7 +3,9 @@
 # 试构建：在临时副本里对指定包跑一遍 makepkg，发布到 AUR 之前确认 PKGBUILD 还能打出包来。
 # 用法：build-packages.sh [--print-deps] PACKAGE...
 #   默认逐个构建，有失败就以非 0 退出，并打印失败那次的日志末尾；
-#   --print-deps 只输出这些包在 x86_64 上的构建期依赖（makedepends / checkdepends），交给 root 去装。
+#   --print-deps 只输出这些包在 x86_64 上构建和运行要用的依赖（depends / makedepends / checkdepends），交给 root 去装。
+#   运行时依赖也要装：makepkg 打包前会查运行时依赖（Checking runtime dependencies），
+#   少装一样都会让构建停在 Could not resolve all dependencies。
 
 set -euo pipefail
 
@@ -43,7 +45,7 @@ print_build_deps() {
   local package_dir="$1"
 
   srcinfo_of "${package_dir}" \
-    | sed -n -E 's/^[[:space:]]*(makedepends|checkdepends)(_x86_64)?[[:space:]]*=[[:space:]]*//p'
+    | sed -n -E 's/^[[:space:]]*(depends|makedepends|checkdepends)(_x86_64)?[[:space:]]*=[[:space:]]*//p'
 }
 
 build_package() {

@@ -348,7 +348,13 @@ jobs:
             )
             if [[ "${#build_deps[@]}" -gt 0 ]]; then
               if ! pacman -S --needed --noconfirm "${build_deps[@]}"; then
-                printf 'failed to install build dependencies\n' >&2
+                # 整批装不上就逐个重试：一个装不了（比如只在 AUR 里的依赖）不该拖垮整批
+                printf 'batch install failed, retrying one by one\n' >&2
+                for dep in "${build_deps[@]}"; do
+                  if ! pacman -S --needed --noconfirm "${dep}"; then
+                    printf 'failed to install dependency: %s\n' "${dep}" >&2
+                  fi
+                done
               fi
             fi
           fi
