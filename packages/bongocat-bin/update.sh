@@ -34,7 +34,6 @@ curl_retry() {
     --retry-delay 5 \
     --retry-max-time 180 \
     --retry-connrefused \
-    --retry-all-errors \
     --connect-timeout 20 \
     "$@"
 }
@@ -56,10 +55,14 @@ latest_release_tag() {
   printf '%s\n' "${headers}" | sed -nE 's|^[Ll]ocation: .*/releases/tag/([^[:space:]\r]+).*|\1|p' | tail -n1
 }
 
+# 探测 GitHub API 一次、失败不声张：没带 token 时会被限流返回 403，
+# 直接静默换重定向方式取标签，不把重试的报错刷给用户
 release_json=""
-if release_json="$(curl_retry "${curl_headers[@]}" "https://api.github.com/repos/${REPO}/releases/latest")"; then
+if release_json="$(curl --fail --location --silent --connect-timeout 20 \
+  "${curl_headers[@]}" "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null)"; then
   tag_name="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
 else
+  release_json=""
   tag_name="$(latest_release_tag)"
 fi
 
