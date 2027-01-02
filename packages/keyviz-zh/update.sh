@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 REPO_API_URL="${REPO_API_URL:-https://api.github.com/repos/duanluan/keyviz}"
+REPO_GIT_URL="${REPO_GIT_URL:-https://github.com/duanluan/keyviz.git}"
 BRANCH="${BRANCH:-}"
 COMMIT="${COMMIT:-}"
 
@@ -32,17 +33,24 @@ if [[ -f "${PKGBUILD_PATH}" ]]; then
   current_commit="$(sed -n 's/^_commit=//p' "${PKGBUILD_PATH}" | head -n1)"
 fi
 
-if [[ -z "${BRANCH}" || -z "${COMMIT}" ]]; then
-  repo_json="$(curl -fsSL "${REPO_API_URL}")"
+curl_headers=(
+  -H 'Accept: application/vnd.github+json'
+  -H 'X-GitHub-Api-Version: 2022-11-28'
+)
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  curl_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
 
-  if [[ -z "${BRANCH}" ]]; then
+# 探测 GitHub API 一次；没带 token 被限流返回 403 时改用 git ls-remote 取默认分支和提交号
+if [[ -z "${BRANCH}" ]]; then
+  if repo_json="$(curl --fail --location --silent --connect-timeout 20 \
+    "${curl_headers[@]}" "${REPO_API_URL}" 2>/dev/null)"; then
     BRANCH="$(printf '%s\n' "${repo_json}" | jq -r '.default_branch')"
-  fi
-
-  if [[ -z "${COMMIT}" ]]; then
-    COMMIT="$(
-      curl -fsSL "${REPO_API_URL}/commits/${BRANCH}" |
-        jq -r '.sha'
+  elif command -v git >/dev/null 2>&1; then
+    BRANCH="$(
+      git ls-remote --symref "${REPO_GIT_URL}" HEAD |
+        sed -nE 's|^ref: refs/heads/([^[:space:]]+)[[:space:]]+HEAD$|\1|p' |
+        head -n1
     )"
   fi
 fi
@@ -50,6 +58,19 @@ fi
 if [[ -z "${BRANCH}" || "${BRANCH}" == "null" ]]; then
   printf 'failed to resolve default branch\n' >&2
   exit 1
+fi
+
+if [[ -z "${COMMIT}" ]]; then
+  if commit_json="$(curl --fail --location --silent --connect-timeout 20 \
+    "${curl_headers[@]}" "${REPO_API_URL}/commits/${BRANCH}" 2>/dev/null)"; then
+    COMMIT="$(printf '%s\n' "${commit_json}" | jq -r '.sha')"
+  elif command -v git >/dev/null 2>&1; then
+    COMMIT="$(
+      git ls-remote "${REPO_GIT_URL}" "refs/heads/${BRANCH}" |
+        sed -nE 's|^([0-9a-f]{40})[[:space:]].*|\1|p' |
+        head -n1
+    )"
+  fi
 fi
 
 if [[ -z "${COMMIT}" || "${COMMIT}" == "null" ]]; then

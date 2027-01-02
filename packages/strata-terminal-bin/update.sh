@@ -19,7 +19,22 @@ require_command curl
 require_command makepkg
 require_command sha256sum
 
-curl_flags=(-fsSL --retry 3 --retry-all-errors --max-time 60)
+curl_flags=(-fsSL --retry 3 --retry-delay 2 --retry-connrefused --connect-timeout 20 --max-time 60)
+
+curl_headers=(
+  -H 'Accept: application/vnd.github+json'
+  -H 'X-GitHub-Api-Version: 2022-11-28'
+)
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  curl_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+
+latest_release_tag() {
+  local headers
+
+  headers="$(curl -fsSLI --retry 3 --retry-delay 2 --retry-connrefused --connect-timeout 20 "https://github.com/${REPO}/releases/latest")"
+  printf '%s\n' "${headers}" | sed -nE 's|^[Ll]ocation: .*/releases/tag/([^[:space:]\r]+).*|\1|p' | tail -n1
+}
 
 # 官方安装清单一行给出 linux-x86_64 终端的版本、文件名和官方 sha256：
 # linux-x86_64 0.1.49.2 strata-control-0.1.49.2-linux-x86_64.tar.gz <sha256> <size>
@@ -32,9 +47,14 @@ linux_line="$(printf '%s\n' "${manifest}" | awk '$1 == "linux-x86_64" {print; ex
 }
 read -r _platform new_pkgver new_asset new_sha256 _size <<<"${linux_line}"
 
-# 发布 tag（v0.2.4）和终端版本（0.1.49.2）是两条版本线，URL 两个都要
-release_json="$(curl "${curl_flags[@]}" "https://api.github.com/repos/${REPO}/releases/latest")"
-new_relver="$(printf '%s\n' "${release_json}" | sed -nE 's/.*"tag_name": *"([^"]+)".*/\1/p' | head -n1)"
+# 发布 tag（v0.2.4）和终端版本（0.1.49.2）是两条版本线，URL 两个都要；
+# 探测 GitHub API 一次，没带 token 被限流返回 403 时改读 releases/latest 跳转地址取标签
+if release_json="$(curl --fail --location --silent --connect-timeout 20 --max-time 60 \
+  "${curl_headers[@]}" "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null)"; then
+  new_relver="$(printf '%s\n' "${release_json}" | sed -nE 's/.*"tag_name": *"([^"]+)".*/\1/p' | head -n1)"
+else
+  new_relver="$(latest_release_tag)"
+fi
 new_relver="${new_relver#v}"
 [[ "${new_relver}" =~ ^[0-9] ]] || {
   printf 'failed to resolve the latest release tag\n' >&2

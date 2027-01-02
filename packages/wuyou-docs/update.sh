@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 RELEASE_API_URL="${RELEASE_API_URL:-https://api.github.com/repos/duanluan/wuyou-docs-releases/releases/latest}"
+RELEASE_LATEST_URL="${RELEASE_LATEST_URL:-https://github.com/duanluan/wuyou-docs-releases/releases/latest}"
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -17,17 +18,47 @@ require_command() {
 require_command curl
 require_command jq
 require_command makepkg
+require_command sha256sum
 
-release_json="$(curl -fsSL "${RELEASE_API_URL}")"
-tag_name="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
-pkgver="${tag_name#v}"
+curl_headers=(
+  -H 'Accept: application/vnd.github+json'
+  -H 'X-GitHub-Api-Version: 2022-11-28'
+)
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  curl_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+
+latest_release_tag() {
+  local headers
+
+  headers="$(curl -fsSLI --retry 3 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${RELEASE_LATEST_URL}")"
+  printf '%s\n' "${headers}" | sed -nE 's|^[Ll]ocation: .*/releases/tag/([^[:space:]\r]+).*|\1|p' | tail -n1
+}
+
+# 探测 GitHub API 一次；没带 token 被限流返回 403 时不反复重试，改读 releases/latest 跳转地址取标签
+release_json=""
+if release_json="$(curl --fail --location --silent --connect-timeout 20 \
+  "${curl_headers[@]}" "${RELEASE_API_URL}" 2>/dev/null)"; then
+  tag_name="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
+  pkgver="${tag_name#v}"
+  asset_name="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_amd64.deb"))][0].name')"
+  asset_url="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_amd64.deb"))][0].browser_download_url')"
+  asset_digest="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_amd64.deb"))][0].digest')"
+  arm_asset_name="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_arm64.deb"))][0].name')"
+  arm_asset_url="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_arm64.deb"))][0].browser_download_url')"
+  arm_asset_digest="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_arm64.deb"))][0].digest')"
+else
+  release_json=""
+  tag_name="$(latest_release_tag)"
+  pkgver="${tag_name#v}"
+  asset_name="wuyou-docs_${pkgver}_amd64.deb"
+  asset_url="https://github.com/duanluan/wuyou-docs-releases/releases/download/${tag_name}/${asset_name}"
+  asset_digest=""
+  arm_asset_name="wuyou-docs_${pkgver}_arm64.deb"
+  arm_asset_url="https://github.com/duanluan/wuyou-docs-releases/releases/download/${tag_name}/${arm_asset_name}"
+  arm_asset_digest=""
+fi
 pkgrel="${PKGREL:-1}"
-asset_name="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_amd64.deb"))][0].name')"
-asset_url="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_amd64.deb"))][0].browser_download_url')"
-asset_digest="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_amd64.deb"))][0].digest')"
-arm_asset_name="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_arm64.deb"))][0].name')"
-arm_asset_url="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_arm64.deb"))][0].browser_download_url')"
-arm_asset_digest="$(printf '%s\n' "${release_json}" | jq -r --arg version "${pkgver}" '[.assets[] | select(.name == ("wuyou-docs_" + $version + "_arm64.deb"))][0].digest')"
 
 if [[ -z "${tag_name}" || "${tag_name}" == "null" || -z "${pkgver}" ]]; then
   printf 'failed to resolve latest tag\n' >&2
@@ -53,7 +84,7 @@ if [[ -n "${asset_digest}" && "${asset_digest}" != "null" ]]; then
 else
   tmpdir="$(mktemp -d)"
   trap 'rm -rf "${tmpdir}"' EXIT
-  curl -fL "${asset_url}" -o "${tmpdir}/${asset_name}" >/dev/null 2>&1
+  curl -fL --retry 5 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${asset_url}" -o "${tmpdir}/${asset_name}" >/dev/null 2>&1
   asset_sha256="$(sha256sum "${tmpdir}/${asset_name}" | awk '{print $1}')"
 fi
 if [[ -n "${arm_asset_digest}" && "${arm_asset_digest}" != "null" ]]; then
@@ -61,7 +92,7 @@ if [[ -n "${arm_asset_digest}" && "${arm_asset_digest}" != "null" ]]; then
 else
   tmpdir="${tmpdir:-$(mktemp -d)}"
   trap 'rm -rf "${tmpdir}"' EXIT
-  curl -fL "${arm_asset_url}" -o "${tmpdir}/${arm_asset_name}" >/dev/null 2>&1
+  curl -fL --retry 5 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${arm_asset_url}" -o "${tmpdir}/${arm_asset_name}" >/dev/null 2>&1
   arm_asset_sha256="$(sha256sum "${tmpdir}/${arm_asset_name}" | awk '{print $1}')"
 fi
 

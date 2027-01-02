@@ -6,7 +6,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 REBASED_BIN_PKGBUILD_PATH="${SCRIPT_DIR}/../rebased-bin/PKGBUILD"
-RELEASE_API_URL="https://api.github.com/repos/DetachHead/rebased/releases/latest"
+RELEASE_API_URL="${RELEASE_API_URL:-https://api.github.com/repos/DetachHead/rebased/releases/latest}"
+RELEASE_LATEST_URL="${RELEASE_LATEST_URL:-https://github.com/DetachHead/rebased/releases/latest}"
 PLUGIN_SCRIPT_URL="${PLUGIN_SCRIPT_URL:-https://raw.githubusercontent.com/duanluan/shell-scripts/main/prepare-jetbrains-zh-plugin.sh}"
 PLUGIN_SOURCE_PATH="${SCRIPT_DIR}/assets/localization-zh-source.jar"
 REBASED_IDE_DIR="${REBASED_IDE_DIR:-}"
@@ -31,7 +32,22 @@ download_file() {
   local url="$1"
   local output_path="$2"
 
-  curl -fL --retry 5 --retry-delay 2 --retry-all-errors -o "${output_path}" "${url}"
+  curl -fL --retry 5 --retry-delay 2 --retry-connrefused --connect-timeout 20 -o "${output_path}" "${url}"
+}
+
+curl_headers=(
+  -H 'Accept: application/vnd.github+json'
+  -H 'X-GitHub-Api-Version: 2022-11-28'
+)
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  curl_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+
+latest_release_tag() {
+  local headers
+
+  headers="$(curl -fsSLI --retry 3 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${RELEASE_LATEST_URL}")"
+  printf '%s\n' "${headers}" | sed -nE 's|^[Ll]ocation: .*/releases/tag/([^[:space:]\r]+).*|\1|p' | tail -n1
 }
 
 current_pkgver=""
@@ -46,9 +62,17 @@ fi
   exit 1
 }
 
-release_json="$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${RELEASE_API_URL}")"
-pkgver="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
-asset_url="$(printf '%s\n' "${release_json}" | jq -r --arg name "${ASSET_NAME}" '[.assets[] | select(.name == $name)][0].browser_download_url')"
+# 探测 GitHub API 一次；没带 token 被限流返回 403 时不反复重试，改读 releases/latest 跳转地址取标签
+release_json=""
+if release_json="$(curl --fail --location --silent --connect-timeout 20 \
+  "${curl_headers[@]}" "${RELEASE_API_URL}" 2>/dev/null)"; then
+  pkgver="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
+  asset_url="$(printf '%s\n' "${release_json}" | jq -r --arg name "${ASSET_NAME}" '[.assets[] | select(.name == $name)][0].browser_download_url')"
+else
+  release_json=""
+  pkgver="$(latest_release_tag)"
+  asset_url="https://github.com/DetachHead/rebased/releases/download/${pkgver}/${ASSET_NAME}"
+fi
 
 if [[ -z "${pkgver}" || "${pkgver}" == "null" ]]; then
   printf 'failed to resolve latest tag\n' >&2

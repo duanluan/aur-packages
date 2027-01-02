@@ -7,7 +7,8 @@ PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 LAUNCHER_PATH="${SCRIPT_DIR}/rebased.sh"
 DESKTOP_FILE_PATH="${SCRIPT_DIR}/rebased.desktop"
-RELEASE_API_URL="https://api.github.com/repos/DetachHead/rebased/releases/latest"
+RELEASE_API_URL="${RELEASE_API_URL:-https://api.github.com/repos/DetachHead/rebased/releases/latest}"
+RELEASE_LATEST_URL="${RELEASE_LATEST_URL:-https://github.com/DetachHead/rebased/releases/latest}"
 ASSET_X86_64_NAME="rebased.tar.gz"
 ASSET_AARCH64_NAME="rebased-aarch64.tar.gz"
 
@@ -45,19 +46,47 @@ if [[ -f "${PKGBUILD_PATH}" ]]; then
   )"
 fi
 
-release_json="$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${RELEASE_API_URL}")"
-pkgver="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
+curl_headers=(
+  -H 'Accept: application/vnd.github+json'
+  -H 'X-GitHub-Api-Version: 2022-11-28'
+)
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  curl_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+
+latest_release_tag() {
+  local headers
+
+  headers="$(curl -fsSLI --retry 3 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${RELEASE_LATEST_URL}")"
+  printf '%s\n' "${headers}" | sed -nE 's|^[Ll]ocation: .*/releases/tag/([^[:space:]\r]+).*|\1|p' | tail -n1
+}
+
+# 探测 GitHub API 一次；没带 token 被限流返回 403 时不反复重试，改读 releases/latest 跳转地址取标签
+release_json=""
+if release_json="$(curl --fail --location --silent --connect-timeout 20 \
+  "${curl_headers[@]}" "${RELEASE_API_URL}" 2>/dev/null)"; then
+  pkgver="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
+else
+  release_json=""
+  pkgver="$(latest_release_tag)"
+fi
 
 resolve_asset_url() {
   local name="$1"
-  printf '%s\n' "${release_json}" |
-    jq -r --arg name "${name}" '[.assets[] | select(.name == $name)][0].browser_download_url'
+  if [[ -n "${release_json}" ]]; then
+    printf '%s\n' "${release_json}" |
+      jq -r --arg name "${name}" '[.assets[] | select(.name == $name)][0].browser_download_url'
+    return
+  fi
+  printf 'https://github.com/DetachHead/rebased/releases/download/%s/%s\n' "${pkgver}" "${name}"
 }
 
 resolve_asset_digest() {
   local name="$1"
-  printf '%s\n' "${release_json}" |
-    jq -r --arg name "${name}" '[.assets[] | select(.name == $name)][0].digest'
+  if [[ -n "${release_json}" ]]; then
+    printf '%s\n' "${release_json}" |
+      jq -r --arg name "${name}" '[.assets[] | select(.name == $name)][0].digest'
+  fi
 }
 
 resolve_sha256() {
@@ -72,7 +101,7 @@ resolve_sha256() {
 
   local tmpdir
   tmpdir="$(mktemp -d)"
-  curl -fL --retry 5 --retry-delay 2 --retry-all-errors "${url}" -o "${tmpdir}/${name}" >/dev/null 2>&1
+  curl -fL --retry 5 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${url}" -o "${tmpdir}/${name}" >/dev/null 2>&1
   sha256sum "${tmpdir}/${name}" | awk '{print $1}'
   rm -rf "${tmpdir}"
 }

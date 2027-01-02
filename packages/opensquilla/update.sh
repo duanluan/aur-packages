@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PKGBUILD_PATH="${SCRIPT_DIR}/PKGBUILD"
 SRCINFO_PATH="${SCRIPT_DIR}/.SRCINFO"
 RELEASES_URL="${RELEASES_URL:-https://api.github.com/repos/TokenRhythm/opensquilla/releases/latest}"
+RELEASE_LATEST_URL="${RELEASE_LATEST_URL:-https://github.com/TokenRhythm/opensquilla/releases/latest}"
 
 require_command() {
   if ! command -v "$1" >/dev/null 2>&1; then
@@ -18,6 +19,7 @@ require_command curl
 require_command jq
 require_command awk
 require_command makepkg
+require_command sha256sum
 
 is_sha256() { # 判断参数是否为 64 位十六进制的 sha256 校验值
   [[ "$1" =~ ^[0-9a-f]{64}$ ]]
@@ -33,15 +35,58 @@ curl_retry() {
     --retry-delay 5 \
     --retry-max-time 180 \
     --retry-connrefused \
-    --retry-all-errors \
     --connect-timeout 20 \
     "$@"
 }
 
-release_json="$(curl_retry "${RELEASES_URL}")"
-pkgver="$(printf '%s\n' "${release_json}" | jq -r '.tag_name | ltrimstr("v")')"
-dmg_sha256="$(printf '%s\n' "${release_json}" | jq -r --arg pkgver "${pkgver}" '.assets[] | select(.name == ("OpenSquilla-" + $pkgver + "-mac-arm64.dmg")) | .digest | sub("^sha256:"; "")')"
-whl_sha256="$(printf '%s\n' "${release_json}" | jq -r --arg pkgver "${pkgver}" '.assets[] | select(.name == ("opensquilla-" + $pkgver + "-py3-none-any.whl")) | .digest | sub("^sha256:"; "")')"
+curl_headers=(
+  -H 'Accept: application/vnd.github+json'
+  -H 'X-GitHub-Api-Version: 2022-11-28'
+)
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+  curl_headers+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+
+latest_release_tag() {
+  local headers
+
+  headers="$(curl -fsSLI --retry 3 --retry-delay 2 --retry-connrefused --connect-timeout 20 "${RELEASE_LATEST_URL}")"
+  printf '%s\n' "${headers}" | sed -nE 's|^[Ll]ocation: .*/releases/tag/([^[:space:]\r]+).*|\1|p' | tail -n1
+}
+
+# 探测 GitHub API 一次；没带 token 被限流返回 403 时不反复重试，改读 releases/latest 跳转地址取标签并下载计算校验值
+release_json=""
+dmg_sha256=""
+whl_sha256=""
+if release_json="$(curl --fail --location --silent --connect-timeout 20 \
+  "${curl_headers[@]}" "${RELEASES_URL}" 2>/dev/null)"; then
+  tag_name="$(printf '%s\n' "${release_json}" | jq -r '.tag_name')"
+  pkgver="${tag_name#v}"
+  dmg_sha256="$(printf '%s\n' "${release_json}" | jq -r --arg pkgver "${pkgver}" '[.assets[] | select(.name == ("OpenSquilla-" + $pkgver + "-mac-arm64.dmg"))][0].digest // "" | sub("^sha256:"; "")')"
+  whl_sha256="$(printf '%s\n' "${release_json}" | jq -r --arg pkgver "${pkgver}" '[.assets[] | select(.name == ("opensquilla-" + $pkgver + "-py3-none-any.whl"))][0].digest // "" | sub("^sha256:"; "")')"
+else
+  release_json=""
+  tag_name="$(latest_release_tag)"
+  pkgver="${tag_name#v}"
+fi
+
+if [[ -n "${tag_name}" && "${tag_name}" != "null" && -n "${pkgver}" ]] &&
+     { ! is_sha256 "${dmg_sha256}" || ! is_sha256 "${whl_sha256}"; }; then
+  tmpdir="$(mktemp -d)"
+  trap 'rm -rf "${tmpdir}"' EXIT
+  if ! is_sha256 "${dmg_sha256}"; then
+    dmg_name="OpenSquilla-${pkgver}-mac-arm64.dmg"
+    curl_retry "https://github.com/TokenRhythm/opensquilla/releases/download/${tag_name}/${dmg_name}" \
+      -o "${tmpdir}/${dmg_name}"
+    dmg_sha256="$(sha256sum "${tmpdir}/${dmg_name}" | awk '{print $1}')"
+  fi
+  if ! is_sha256 "${whl_sha256}"; then
+    whl_name="opensquilla-${pkgver}-py3-none-any.whl"
+    curl_retry "https://github.com/TokenRhythm/opensquilla/releases/download/${tag_name}/${whl_name}" \
+      -o "${tmpdir}/${whl_name}"
+    whl_sha256="$(sha256sum "${tmpdir}/${whl_name}" | awk '{print $1}')"
+  fi
+fi
 
 if [[ -z "${pkgver}" ]] ||
      ! is_sha256 "${dmg_sha256}" ||
